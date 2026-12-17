@@ -1,9 +1,10 @@
 'use strict';
+const IS_IOS=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);const IS_MOBILE=IS_IOS||/Android|Mobile/i.test(navigator.userAgent);
 const $=id=>document.getElementById(id), $$=s=>[...document.querySelectorAll(s)];
 const store={get(k,d){try{return JSON.parse(localStorage.getItem('bible.'+k))??d}catch{return d}},set(k,v){try{localStorage.setItem('bible.'+k,JSON.stringify(v))}catch{}}};
 const prefs=Object.assign({rate:.9,font:1,auto:true,music:true,volume:.18,voice:''},store.get('prefs',{}));
 if(!store.get('prayerTracksV8',false)){prefs.music=true;prefs.volume=.18;store.set('prefs',prefs);store.set('prayerTracksV8',true)}
-let books=[],verses=[],index=0,byKey=new Map(),byChapter=new Map(),saved=store.get('saved',[]),playing=false,speechToken=0,turning=false,ready=false,voices=[],toastTimer,searchTimer;
+let books=[],verses=[],index=0,byKey=new Map(),byChapter=new Map(),saved=store.get('saved',[]),playing=false,speechToken=0,speechWatch=0,retryPlain=false,turning=false,ready=false,voices=[],toastTimer,searchTimer;
 const scenes=['stars','dawn','eden','sea','shepherd','galilee','ark','bush','sinai','temple','bethlehem','tomb'];
 function key(v){return v.book+':'+v.chapter+':'+v.verse}function ref(v){return v.name+' '+v.chapter+':'+v.verse}
 function chapterKey(v){return v.book+':'+v.chapter}
@@ -123,9 +124,9 @@ function loadVoices(){if(!('speechSynthesis'in window))return;voices=window.spee
 function speak(){if(!playing||!ready||turning)return;
  let v0=verses[index],audioBlob=narrations.get(key(v0));
  if(audioBlob){let token=++speechToken;if(narrURL)URL.revokeObjectURL(narrURL);narrURL=URL.createObjectURL(audioBlob);narrator.src=narrURL;narrator.playbackRate=Number(prefs.rate);narrator.onended=()=>afterReading(token);narrator.onerror=()=>{if(token===speechToken)stopReading('저장한 낭독 음원을 재생할 수 없습니다.')};narrator.play().then(()=>{if(token===speechToken)setStatus('내 목소리 낭독 중')}).catch(()=>{if(token===speechToken)stopReading('재생 버튼을 다시 눌러주세요.')});return}
- if(!('speechSynthesis'in window)){stopReading('이 브라우저는 음성 낭독을 지원하지 않습니다.');return}let v=verses[index];let token=++speechToken;let utterance=new SpeechSynthesisUtterance(v.text);utterance.lang='ko-KR';utterance.rate=Number(prefs.rate);utterance.pitch=1;utterance.volume=1;let voice=selectedVoice();if(voice)utterance.voice=voice;
- utterance.onstart=()=>{if(token!==speechToken)return;setStatus('말씀 낭독 중')};utterance.onend=()=>afterReading(token);utterance.onerror=e=>{if(token!==speechToken)return;stopReading(e.error==='not-allowed'?'재생 버튼을 다시 눌러주세요':'한국어 음성을 이용할 수 없습니다. 기기의 음성 설정을 확인해주세요.');pop('음성 낭독을 시작하지 못했습니다.')};
- try{window.speechSynthesis.speak(utterance);setStatus('낭독을 시작합니다…')}catch{stopReading('음성 낭독을 시작하지 못했습니다.')}
+ if(!('speechSynthesis'in window)){stopReading('이 브라우저는 음성 낭독을 지원하지 않습니다.');return}let v=verses[index];let token=++speechToken;let utterance=new SpeechSynthesisUtterance(v.text);utterance.lang='ko-KR';utterance.rate=Number(prefs.rate);utterance.pitch=1;utterance.volume=1;let voice=(IS_MOBILE&&!prefs.voice)||retryPlain?null:selectedVoice();if(voice)utterance.voice=voice;window.__utt=utterance;let started=false;clearTimeout(speechWatch);speechWatch=setTimeout(()=>{if(token!==speechToken||started||!playing)return;if(!retryPlain){retryPlain=true;try{speechSynthesis.cancel()}catch{}setTimeout(()=>{if(token===speechToken&&playing){speechToken--;speak()}},120);return}pop(IS_IOS?'소리가 안 나면 아이폰 옆 무음 스위치를 꺼주세요':'소리가 안 나면 휴대폰 설정 → 텍스트 음성 변환(TTS)에서 한국어를 확인해주세요')},3500);
+ utterance.onstart=()=>{started=true;retryPlain=false;if(token!==speechToken)return;setStatus('말씀 낭독 중')};utterance.onend=()=>{started=true;clearTimeout(speechWatch);afterReading(token)};utterance.onerror=e=>{if(token!==speechToken)return;stopReading(e.error==='not-allowed'?'재생 버튼을 다시 눌러주세요':'한국어 음성을 이용할 수 없습니다. 기기의 음성 설정을 확인해주세요.');pop('음성 낭독을 시작하지 못했습니다.')};
+ try{if(speechSynthesis.paused)speechSynthesis.resume();window.speechSynthesis.speak(utterance);setStatus('낭독을 시작합니다…')}catch{stopReading('음성 낭독을 시작하지 못했습니다.')}
 }
 function startReading(){if(!ready||turning)return;playing=true;updateControls();if(prefs.music)musicStart();speak()}
 function stopReading(message='낭독 정지'){playing=false;cancelSpeech();musicStop();setStatus(message);updateControls()}
@@ -183,3 +184,5 @@ $('spread').addEventListener('pointerup',e=>{if(!swipe||swipe.id!==e.pointerId)r
 document.addEventListener('keydown',e=>{if($('app').classList.contains('intro-visible')||e.target.matches('input,select,button')||document.querySelector('dialog[open]'))return;if(e.key==='ArrowRight')turnTo(index+1);if(e.key==='ArrowLeft')turnTo(index-1);if(e.code==='Space'){e.preventDefault();togglePlay()}});
 window.addEventListener('pagehide',()=>{cancelSpeech();musicStop(true)});if('speechSynthesis'in window){loadVoices();window.speechSynthesis.addEventListener('voiceschanged',loadVoices)}
 (async()=>{try{let res=await fetch('bible.json');if(!res.ok)throw Error('파일을 불러오지 못했습니다.');books=await res.json();for(let b of books){for(let [ch,list] of Object.entries(b.chapters)){let ids=[];for(let [vr,text] of list){let v={book:b.id,name:b.name,chapter:Number(ch),verse:String(vr),text};let i=verses.length;verses.push(v);byKey.set(key(v),i);ids.push(i)}byChapter.set(b.id+':'+ch,ids)}}if(books.length!==66||verses.length<30000)throw Error('성경 데이터 오류');ready=true;initNarrationDB();if(!store.get('genesisStartV7',false)){store.set('position','GEN:1:1');store.set('genesisStartV7',true)}index=byKey.get(store.get('position','GEN:1:1'))??byKey.get('GEN:1:1')??0;updatePrefs();render(index);initPhotoDB();setStatus('재생 버튼으로 말씀을 들어보세요.');fillBooks();if(introRequested)openIntro()}catch(e){setStatus('성경을 불러오지 못했습니다. 새로고침해 주세요.');console.error(e);pop('성경 데이터 로딩 실패')}})();
+
+;(function(){if(!('speechSynthesis'in window))return;let done=false;function unlock(){if(done)return;done=true;try{let u=new SpeechSynthesisUtterance(' ');u.volume=0;u.lang='ko-KR';speechSynthesis.speak(u)}catch{}}document.addEventListener('touchend',unlock,{once:true,capture:true});document.addEventListener('click',unlock,{once:true,capture:true})})();
