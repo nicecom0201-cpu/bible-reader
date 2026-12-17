@@ -59,7 +59,7 @@
 <p class="source">한국어 성경 1910년판 · 공개 도메인 <a href="https://ebible.org/find/details.php?id=kor" target="_blank" rel="noopener">원문 출처</a></p>
 </div></dialog>
 <dialog id="settingsDialog"><div class="dialog-inner"><div class="dialog-head"><h2>읽기 설정</h2><button class="close" data-close="settingsDialog" aria-label="닫기">×</button></div>
-<label for="voiceSelect">낭독 음성</label><select id="voiceSelect"><option value="">기기 기본 한국어 음성</option></select><p class="hint">한국어 음성은 현재 브라우저와 기기에 설치된 음성을 사용합니다.</p>
+<label for="voiceSelect">낭독 음성</label><select id="voiceSelect"><option value="">기기 기본 한국어 음성</option></select><p class="hint">자동 선택은 기기에 있는 음성 중 가장 자연스러운 음성을 고릅니다. PC에서는 엣지 브라우저의 SunHi·InJoon 음성이 가장 자연스럽습니다.</p>
 <div class="recording-box"><h3>내 목소리로 읽어주기</h3><p class="hint" id="narrationInfo">현재 말씀에 내 음성 파일을 연결할 수 있습니다.</p><label for="narrationFile">현재 구절의 낭독 음원</label><input type="file" accept="audio/*" id="narrationFile"><div class="record-actions"><button id="recordVoice" class="choice">녹음 시작</button><button id="removeVoice" class="choice" disabled>음원 삭제</button></div><p class="hint">직접 녹음하거나 음원 파일을 불러오면 해당 구절의 기기 음성 대신 재생됩니다. 음원은 이 브라우저에 저장됩니다.</p></div><label for="rate">낭독 속도 <span id="rateVal">0.9×</span></label><input type="range" min=".6" max="1.4" step=".1" value=".9" id="rate">
 <label for="font">말씀 글자 크기 <span id="fontVal">100%</span></label><input type="range" min=".8" max="1.4" step=".1" value="1" id="font">
 <label class="toggle"><span>낭독 후 자동 페이지 넘김</span><input type="checkbox" id="autoTurn" checked></label>
@@ -82,5 +82,5 @@
 <audio id="prayerAudio" preload="none" aria-hidden="true"></audio>
 <script src="prayer-player.js?v=1"></script>
 <script src="book-engine.js?v=6"></script>
-<script src="app.js?v=8"></script>
+<script src="app.js?v=9"></script>
 </body></html>
