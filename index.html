@@ -1,0 +1,86 @@
+<!doctype html><html lang="ko"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#110b06"><title>읽어주는 성경책</title>
+<meta name="description" content="한 장씩 펼쳐 듣는 한국어 성경과 기도 반주">
+<link rel="icon" href="assets/icon.svg" type="image/svg+xml"><link rel="preload" as="image" href="assets/intro-bible.webp?v=7"><link rel="stylesheet" href="style.css?v=7">
+</head><body>
+<div class="app intro-visible" id="app">
+<canvas id="bookCanvas" width="1920" height="960" aria-hidden="true"></canvas>
+<header class="topbar">
+ <button class="iconbtn" id="menu" title="성경 목록" aria-label="성경 목록"><span aria-hidden="true">☰</span></button>
+ <div class="brand">읽어주는 성경책</div>
+ <div class="head-actions" role="group" aria-label="읽기 도구">
+ <button class="iconbtn" id="photo" title="배경 사진 변경" aria-label="배경 사진 변경"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3.5" width="18" height="17" rx="2"/><circle cx="8" cy="8.5" r="1.8"/><path d="m3 17 5-5 4 4 3.5-4 5.5 6"/></svg></button>
+ <button class="iconbtn" id="settings" title="설정" aria-label="설정"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9.6 3 4.8 0 .6 2.5 2 .9 2.3-1.3 2.4 4.1-1.8 1.8v2.1l1.8 1.8-2.4 4.1-2.3-1.3-2 .9-.6 2.4H9.6L9 18.6l-2-.9L4.7 19l-2.4-4.1 1.8-1.8V11L2.3 9.2l2.4-4.1L7 6.4l2-.9z"/><circle cx="12" cy="12" r="3.1"/></svg></button>
+ <button class="iconbtn fullscreen" id="fullscreen" title="전체화면" aria-label="전체화면"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3.5H3.5V9M15 3.5h5.5V9M20.5 15v5.5H15M3.5 15v5.5H9"/></svg></button>
+ <button class="iconbtn" id="favorite" title="책갈피 저장" aria-label="책갈피 저장" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3.5h12v17l-6-4.5-6 4.5z"/></svg></button>
+ </div>
+</header>
+<main class="reader">
+ <div class="book-cover" id="cover">
+  <div class="page-stack">
+   <div class="spread" id="spread">
+    <div id="leftPage" class="leaf left"></div>
+    <div id="rightPage" class="leaf right"></div>
+    <div class="spine"></div>
+    <div class="turn-layer" id="turnLayer" aria-hidden="true"></div>
+   </div>
+  </div>
+ </div>
+ <div class="orientation">휴대폰을 가로로 돌리면 펼쳐진 성경책으로 감상할 수 있습니다.</div>
+</main>
+<footer class="controls">
+ <div class="control-side"><button class="transport" id="prev" aria-label="이전 말씀" title="이전 말씀">▏◀</button><div class="progress-wrap"><div class="progress-meta"><span id="progressLabel">성경을 불러오는 중</span><span id="countLabel"></span></div><input type="range" id="progress" aria-label="현재 장의 구절" min="1" max="1" value="1"></div></div>
+ <button class="play" id="play" aria-label="말씀 재생" title="말씀 재생"><span id="playSymbol">▶</span></button>
+ <div class="control-side rightside"><div class="readstate"><span id="status" role="status">재생할 준비가 되었습니다</span><span id="mode">자동 넘김 · 기도 반주 꺼짐</span></div><button class="transport" id="next" title="다음 말씀" aria-label="다음 말씀">▶▏</button></div>
+</footer>
+<section class="intro-screen" id="intro" aria-label="성경책 인트로">
+ <div class="intro-stage">
+  <canvas id="openingCanvas" width="1920" height="960" aria-hidden="true"></canvas>
+  <div class="intro-picture" aria-hidden="true"></div>
+  <div class="intro-under" aria-hidden="true"></div>
+  <div class="intro-cover" aria-hidden="true"></div>
+  <button class="intro-open" id="openBook" aria-label="성경책 펼치기"><span class="sr-only">성경책 펼치기</span></button>
+ </div>
+ <p class="intro-rotate">휴대폰을 가로로 돌려 성경책을 펼쳐보세요.</p>
+</section>
+</div>
+<dialog id="libraryDialog"><div class="dialog-inner"><div class="dialog-head"><h2>성경 목록</h2><button class="close" data-close="libraryDialog" aria-label="닫기">×</button></div>
+<div class="tabs"><button class="tab selected" data-tab="browse">성경 찾기</button><button class="tab" data-tab="saved">책갈피</button><button class="tab" data-tab="search">말씀 검색</button></div>
+<section id="browse" class="tab-panel">
+ <div class="testament"><button data-testament="all" class="choice selected">전체</button><button data-testament="old" class="choice">구약</button><button data-testament="new" class="choice">신약</button></div>
+ <label for="bookSelect">성경</label><select id="bookSelect"></select>
+ <div class="selectrow"><div><label for="chapterSelect">장</label><select id="chapterSelect"></select></div><div><label for="verseSelect">절</label><select id="verseSelect"></select></div></div>
+ <button class="primary" id="go">말씀 펼치기</button>
+ <div class="quick"><h3>추천 묵상</h3><button data-jump="GEN:1:1">창세기 1:1 · 태초의 말씀</button><button data-jump="GEN:15:5">창세기 15:5 · 별을 세어 보라</button><button data-jump="PSA:23:1">시편 23 · 나의 목자</button><button data-jump="JOH:3:16">요한복음 3:16 · 하나님의 사랑</button></div>
+</section>
+<section id="saved" class="tab-panel" hidden><div id="savedList"></div></section>
+<section id="search" class="tab-panel" hidden><input type="search" id="searchInput" placeholder="예: 사랑, 평안, 믿음"><button class="primary" id="searchButton">검색</button><p class="muted" id="searchCount"></p><div id="searchResults"></div></section>
+<p class="source">한국어 성경 1910년판 · 공개 도메인 <a href="https://ebible.org/find/details.php?id=kor" target="_blank" rel="noopener">원문 출처</a></p>
+</div></dialog>
+<dialog id="settingsDialog"><div class="dialog-inner"><div class="dialog-head"><h2>읽기 설정</h2><button class="close" data-close="settingsDialog" aria-label="닫기">×</button></div>
+<label for="voiceSelect">낭독 음성</label><select id="voiceSelect"><option value="">기기 기본 한국어 음성</option></select><p class="hint">한국어 음성은 현재 브라우저와 기기에 설치된 음성을 사용합니다.</p>
+<div class="recording-box"><h3>내 목소리로 읽어주기</h3><p class="hint" id="narrationInfo">현재 말씀에 내 음성 파일을 연결할 수 있습니다.</p><label for="narrationFile">현재 구절의 낭독 음원</label><input type="file" accept="audio/*" id="narrationFile"><div class="record-actions"><button id="recordVoice" class="choice">녹음 시작</button><button id="removeVoice" class="choice" disabled>음원 삭제</button></div><p class="hint">직접 녹음하거나 음원 파일을 불러오면 해당 구절의 기기 음성 대신 재생됩니다. 음원은 이 브라우저에 저장됩니다.</p></div><label for="rate">낭독 속도 <span id="rateVal">0.9×</span></label><input type="range" min=".6" max="1.4" step=".1" value=".9" id="rate">
+<label for="font">말씀 글자 크기 <span id="fontVal">100%</span></label><input type="range" min=".8" max="1.4" step=".1" value="1" id="font">
+<label class="toggle"><span>낭독 후 자동 페이지 넘김</span><input type="checkbox" id="autoTurn" checked></label>
+<label class="toggle"><span>잔잔한 기도 반주</span><input type="checkbox" id="music" checked></label>
+<label for="musicVol">반주 음량 <span id="musicVolVal">18%</span></label><input type="range" min="0" max="1" step=".02" value=".18" id="musicVol">
+<p id="musicInfo" class="hint" role="status">기도반주 4곡 · 무작위 연속 재생</p><button id="nextMusic" class="choice">다음 반주</button>
+<label for="musicFile">내 기도 반주 MP3</label><input type="file" accept="audio/*" id="musicFile"><p class="hint">직접 등록한 음원 대신 기본 4곡으로 다시 변경할 수 있습니다.</p><button id="resetMusic" class="plain">기본 4곡으로 변경</button>
+<button id="showIntro" class="plain">성경책 표지 다시 보기</button><button class="primary" data-close="settingsDialog">완료</button></div></dialog>
+<dialog id="photoDialog"><div class="dialog-inner photo-dialog">
+ <div class="dialog-head"><h2>배경 사진 변경</h2><button class="close" data-close="photoDialog" aria-label="닫기">×</button></div>
+ <p class="photo-current" id="photoRef"></p>
+ <label for="photoScope">변경 범위</label><select id="photoScope"><option value="verse">현재 구절만</option><option value="chapter">현재 장 전체</option></select><p class="hint" id="photoScopeHint">현재 구절에만 사진을 적용합니다.</p>
+ <div class="photo-preview"><img id="photoPreview" alt="적용될 배경 사진"><span id="photoMode"></span></div>
+ <div class="photo-auto-row"><button id="photoAuto" class="primary">말씀에 맞춰 자동 선택</button></div>
+ <h3>배경 사진 선택</h3><div id="photoGrid" class="photo-grid"></div>
+ <label for="photoUpload">내 사진 등록</label><input id="photoUpload" type="file" accept="image/*"><p class="hint">가로 사진을 권장합니다. 지정한 구절 또는 장에만 적용되며 이 브라우저에 저장됩니다.</p>
+ <button class="primary" data-close="photoDialog">완료</button>
+ </div></dialog>
+<div id="toast" role="status"></div>
+<audio id="prayerAudio" preload="none" aria-hidden="true"></audio>
+<script src="prayer-player.js?v=1"></script>
+<script src="book-engine.js?v=6"></script>
+<script src="app.js?v=8"></script>
+</body></html>
