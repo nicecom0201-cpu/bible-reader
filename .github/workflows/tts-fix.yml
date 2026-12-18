@@ -1,0 +1,30 @@
+name: TTS fix shard
+on:
+  push:
+    branches: [tts-fix]
+    paths: [.github/workflows/tts-fix.yml]
+permissions:
+  contents: write
+jobs:
+  fix:
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.11" }
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+      - run: pip install -q supertonic numpy
+      - run: sed -i 's/\\u001a//g' bible.json && grep -c 'u001a' bible.json || true
+      - run: python tts/gen_full.py 30 40 out
+      - name: Upload
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          NT="MAT MAR LUK JOH ACT ROM 1CO 2CO GAL EPH PHI COL 1TH 2TH 1TI 2TI TIT PHM HEB JAM 1PE 2PE 1JO 2JO 3JO JUD REV"
+          ot=(); nt=()
+          for f in out/*.mp3; do b=$(basename $f); b=${b%_*}; if [[ " $NT " == *" $b "* ]]; then nt+=("$f"); else ot+=("$f"); fi; done
+          [ ${#ot[@]} -gt 0 ] && gh release upload krv-ot "${ot[@]}" --clobber
+          [ ${#nt[@]} -gt 0 ] && gh release upload krv-nt "${nt[@]}" --clobber
+          mkdir -p fix && cp out/timings_30.json fix/
+          git config user.name github-actions && git config user.email actions@github.com
+          git add fix && git commit -m "30번 묶음 다시 만든 타이밍 [skip ci]" && git push origin HEAD:tts-fix
