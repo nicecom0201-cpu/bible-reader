@@ -69,7 +69,8 @@ async function openIntro(){
  let start=null;function step(ts){if(start===null)start=ts;let p=Math.min(1,(ts-start)/1660),q=p*p*(3-2*p);BookArt.openingFrame(canvas,base,photo,front,back,q);if(p<1)requestAnimationFrame(step);else done()}
  requestAnimationFrame(step)
 }
-introInert(true);$('openBook').onclick=openIntro;$('showIntro').onclick=()=>{closeDialog('settingsDialog');showIntro()};
+function autoFullscreen(){try{const d=document.documentElement;if(document.fullscreenElement||!d.requestFullscreen||matchMedia('(display-mode: fullscreen)').matches)return;d.requestFullscreen({navigationUI:'hide'}).then(()=>{if(screen.orientation?.lock)screen.orientation.lock('landscape').catch(()=>{})}).catch(()=>{})}catch{}}
+introInert(true);$('openBook').onclick=()=>{autoFullscreen();openIntro()};$('showIntro').onclick=()=>{closeDialog('settingsDialog');showIntro()};
 
 function pop(msg){clearTimeout(toastTimer);$('toast').textContent=msg;$('toast').classList.add('show');toastTimer=setTimeout(()=>$('toast').classList.remove('show'),3000)}
 function setStatus(s){$('status').title=s;$('status').textContent=({'재생 버튼으로 말씀을 들어보세요.':'재생 준비','재생할 준비가 되었습니다':'재생 준비','말씀 낭독 중':'낭독 중','낭독을 시작합니다…':'재생 시작…','책장을 넘기는 중…':'책장 넘김…','한국어 음성을 이용할 수 없습니다. 기기의 음성 설정을 확인해주세요.':'음성 설정 확인','이 브라우저는 음성 낭독을 지원하지 않습니다.':'음성 미지원'})[s]||s}
