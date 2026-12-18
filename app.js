@@ -126,13 +126,13 @@ function loadVoices(){if(!('speechSynthesis'in window))return;voices=window.spee
 const AUDIO_BASE='https://github.com/nicecom0201-cpu/bible-reader/releases/download/';
 const NT_BOOKS=new Set('MAT MAR LUK JOH ACT ROM 1CO 2CO GAL EPH PHI COL 1TH 2TH 1TI 2TI TIT PHM HEB JAM 1PE 2PE 1JO 2JO 3JO JUD REV'.split(' '));
 let audioIndex=null,aiFailed=false,aiWatch=0;bibleAudio.preload='auto';
-fetch('audio-index.json').then(r=>r.ok?r.json():null).then(d=>{audioIndex=d}).catch(()=>{});
+fetch('audio-index-krv.json').then(r=>r.ok?r.json():null).then(d=>{audioIndex=d}).catch(()=>{});
 function aiAvailable(v){return !aiFailed&&audioIndex&&audioIndex[v.book+':'+v.chapter]}
 function stopAI(){clearInterval(aiWatch);aiWatch=0;bibleAudio.pause();bibleAudio.onerror=null;bibleAudio.onloadedmetadata=null}
 function playAI(v,token){
  const k=v.book+':'+v.chapter,t=audioIndex[k],list=byChapter.get(k)||[],pos=Math.max(0,list.indexOf(index));
  const start=t[pos]||0,end=(t[pos+1]??t[t.length-1])-0.45;
- const url=AUDIO_BASE+(NT_BOOKS.has(v.book)?'audio-nt/':'audio-ot/')+v.book+'_'+String(v.chapter).padStart(3,'0')+'.mp3';
+ const url=AUDIO_BASE+(NT_BOOKS.has(v.book)?'krv-nt/':'krv-ot/')+v.book+'_'+String(v.chapter).padStart(3,'0')+'.mp3';
  stopAI();bibleAudio.playbackRate=Math.max(.5,Number(prefs.rate)/0.9);
  const seek=()=>{try{if(Math.abs(bibleAudio.currentTime-start)>0.3)bibleAudio.currentTime=start}catch{}};
  bibleAudio.onerror=()=>{if(token!==speechToken)return;aiFailed=true;stopAI();pop('AI 음성을 불러오지 못해 기기 음성으로 읽습니다.');speechToken--;speak()};
