@@ -185,3 +185,5 @@ input#progress::-moz-range-thumb{width:1.37cqw;height:1.37cqw;background:#f3d39a
 .topbar .head-actions #favorite::before,.topbar .head-actions #favorite::after{display:none!important}
 .topbar .head-actions #favorite[aria-pressed=true] svg{fill:#e5be7f;stroke:#f6d7a4}
 .topbar .head-actions .iconbtn:hover{background:#eac08714}
+/* 상단 제목: 가운데 정렬 + 아이콘 줄과 같은 높이, 글씨 약간 작게 */
+.topbar .brand{left:50%!important;right:auto!important;top:69%!important;transform:translate(-50%,-50%)!important;font-size:2.02cqw!important;line-height:1!important;letter-spacing:.08em!important;text-align:center;margin:0!important;padding:0 0 0 .08em!important}
