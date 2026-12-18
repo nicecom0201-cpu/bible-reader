@@ -1,0 +1,24 @@
+name: TTS sample
+on:
+  workflow_dispatch:
+  push:
+    branches: [tts-samples]
+    paths: [tts/sample.py, .github/workflows/tts-sample.yml]
+permissions:
+  contents: write
+jobs:
+  sample:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.11" }
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+      - run: pip install -q supertonic numpy
+      - name: Generate
+        run: |
+          python tts/sample.py samples || SUPERTONIC_MODEL_REPO=jiangzhuo9357/supertonic-3 SUPERTONIC_MODEL_REVISION=main python tts/sample.py samples
+      - name: Save samples
+        run: |
+          git config user.name github-actions && git config user.email actions@github.com
+          git add samples && git commit -m "시편 23편 음성 샘플 [skip ci]" && git push
