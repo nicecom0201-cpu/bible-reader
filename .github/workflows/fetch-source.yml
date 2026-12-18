@@ -1,0 +1,21 @@
+name: Fetch Korean 1910 source
+on:
+  push:
+    branches: [tts-samples]
+    paths: [.github/workflows/fetch-source.yml]
+permissions:
+  contents: write
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          mkdir -p src && cd src
+          curl -sSL -o vpl.zip https://eBible.org/Scriptures/kor_vpl.zip
+          curl -sSL -o usfm.zip https://eBible.org/Scriptures/kor_usfm.zip
+          unzip -o -q vpl.zip -d vpl && unzip -o -q usfm.zip -d usfm && rm vpl.zip usfm.zip
+          ls -R | head -50
+      - run: |
+          git config user.name github-actions && git config user.email actions@github.com
+          git add src && git commit -m "1910 한국어 성경 원본 [skip ci]" && git push
