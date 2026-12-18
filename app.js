@@ -34,7 +34,7 @@ const photoCatalog=[
 ];
 let photoOverrides=store.get('photoOverrides',{}),photoURLs=new Map(),photoDB=null,photoContext=null;
 function slotFor(v,scope){return scope==='chapter'?'c:'+chapterKey(v):'v:'+key(v)}
-function imageURL(name){return name.startsWith('custom:')?(photoURLs.get(name.slice(7))||'assets/dawn.webp'):'assets/'+name+'.webp'+(['intro-bible','intro-front','book-original'].includes(name)?'?v=7':'')}
+function imageURL(name){return name.startsWith('custom:')?(photoURLs.get(name.slice(7))||'assets/dawn.webp'):'assets/'+name+'.webp'+(['intro-bible','intro-front','book-original'].includes(name)?'?v=8':'')}
 function validPhoto(choice){return typeof choice==='string'&&(photoCatalog.some(x=>x[0]===choice)||choice.startsWith('custom:')&&photoURLs.has(choice.slice(7)))}
 function scene(v){let individual=photoOverrides[slotFor(v,'verse')],chapter=photoOverrides[slotFor(v,'chapter')];if(individual==='auto')return automaticScene(v);if(validPhoto(individual))return individual;if(validPhoto(chapter))return chapter;return automaticScene(v)}
 function setPhotoURL(slot,blob){let previous=photoURLs.get(slot);if(previous)URL.revokeObjectURL(previous);let url=URL.createObjectURL(blob);photoURLs.set(slot,url);if(typeof imageCache!=='undefined')imageCache.delete('custom:'+slot);return url}
