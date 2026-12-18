@@ -1,0 +1,62 @@
+name: TTS full bible
+on:
+  workflow_dispatch:
+  push:
+    branches: [tts-samples]
+    paths: [tts/gen_full.py, .github/workflows/tts-full.yml]
+permissions:
+  contents: write
+env:
+  TOTAL: 40
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          for t in audio-ot audio-nt; do gh release view $t >/dev/null 2>&1 || gh release create $t --title "성경 음성 $t" --notes "AI 음성(Supertonic 3, 남성5)으로 만든 성경 낭독 파일" --target main; done
+  gen:
+    needs: release
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.11" }
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+      - run: pip install -q supertonic numpy
+      - run: python tts/gen_full.py ${{ matrix.shard }} $TOTAL out
+      - name: Upload audio to releases
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          NT="MAT MAR LUK JOH ACT ROM 1CO 2CO GAL EPH PHI COL 1TH 2TH 1TI 2TI TIT PHM HEB JAM 1PE 2PE 1JO 2JO 3JO JUD REV"
+          ot=(); nt=()
+          for f in out/*.mp3; do b=$(basename $f); b=${b%_*}; if [[ " $NT " == *" $b "* ]]; then nt+=("$f"); else ot+=("$f"); fi; done
+          [ ${#ot[@]} -gt 0 ] && gh release upload audio-ot "${ot[@]}" --clobber
+          [ ${#nt[@]} -gt 0 ] && gh release upload audio-nt "${nt[@]}" --clobber
+          true
+      - uses: actions/upload-artifact@v4
+        with: { name: "timings-${{ matrix.shard }}", path: "out/timings_*.json" }
+  index:
+    needs: gen
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { pattern: "timings-*", merge-multiple: true, path: t }
+      - run: |
+          python - <<'P'
+          import json,glob
+          d={}
+          for f in sorted(glob.glob('t/*.json')): d.update(json.load(open(f)))
+          json.dump(d,open('audio-index.json','w'),separators=(',',':'))
+          print(len(d),'chapters')
+          P
+          git config user.name github-actions && git config user.email actions@github.com
+          git add audio-index.json && git commit -m "성경 음성 타이밍 색인 [skip ci]" && git push
