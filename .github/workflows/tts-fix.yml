@@ -16,7 +16,7 @@ jobs:
       - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
       - run: pip install -q supertonic numpy
       - run: sed -i 's/\\u001a//g' bible.json && grep -c 'u001a' bible.json || true
-      - run: python tts/gen_full.py 30 40 out
+      - run: python tts/gen_full.py 26 40 out
       - name: Upload
         env: { GH_TOKEN: "${{ github.token }}" }
         run: |
@@ -25,6 +25,6 @@ jobs:
           for f in out/*.mp3; do b=$(basename $f); b=${b%_*}; if [[ " $NT " == *" $b "* ]]; then nt+=("$f"); else ot+=("$f"); fi; done
           [ ${#ot[@]} -gt 0 ] && gh release upload krv-ot "${ot[@]}" --clobber
           [ ${#nt[@]} -gt 0 ] && gh release upload krv-nt "${nt[@]}" --clobber
-          mkdir -p fix && cp out/timings_30.json fix/
+          mkdir -p fix && cp out/timings_26.json fix/
           git config user.name github-actions && git config user.email actions@github.com
-          git add fix && git commit -m "30번 묶음 다시 만든 타이밍 [skip ci]" && git push origin HEAD:tts-fix
+          git add fix && git commit -m "26번 묶음 다시 만든 타이밍 [skip ci]" && git push origin HEAD:tts-fix
