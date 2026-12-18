@@ -1,9 +1,9 @@
-name: TTS full bible
+name: TTS full bible KRV
 on:
   workflow_dispatch:
   push:
     branches: [tts-samples]
-    paths: [tts/gen_full.py, .github/workflows/tts-full.yml]
+    paths: [tts/gen_full.py, bible.json, .github/workflows/tts-full.yml]
 permissions:
   contents: write
 env:
@@ -15,7 +15,7 @@ jobs:
       - uses: actions/checkout@v4
       - env: { GH_TOKEN: "${{ github.token }}" }
         run: |
-          for t in audio-ot audio-nt; do gh release view $t >/dev/null 2>&1 || gh release create $t --title "성경 음성 $t" --notes "AI 음성(Supertonic 3, 남성5)으로 만든 성경 낭독 파일" --target main; done
+          for t in krv-ot krv-nt; do gh release view $t >/dev/null 2>&1 || gh release create $t --title "개역한글 성경 음성 $t" --notes "개역한글판 성경을 AI 음성(Supertonic 3, 남성5)으로 낭독한 파일" --target main; done
   gen:
     needs: release
     runs-on: ubuntu-latest
@@ -37,8 +37,8 @@ jobs:
           NT="MAT MAR LUK JOH ACT ROM 1CO 2CO GAL EPH PHI COL 1TH 2TH 1TI 2TI TIT PHM HEB JAM 1PE 2PE 1JO 2JO 3JO JUD REV"
           ot=(); nt=()
           for f in out/*.mp3; do b=$(basename $f); b=${b%_*}; if [[ " $NT " == *" $b "* ]]; then nt+=("$f"); else ot+=("$f"); fi; done
-          [ ${#ot[@]} -gt 0 ] && gh release upload audio-ot "${ot[@]}" --clobber
-          [ ${#nt[@]} -gt 0 ] && gh release upload audio-nt "${nt[@]}" --clobber
+          [ ${#ot[@]} -gt 0 ] && gh release upload krv-ot "${ot[@]}" --clobber
+          [ ${#nt[@]} -gt 0 ] && gh release upload krv-nt "${nt[@]}" --clobber
           true
       - uses: actions/upload-artifact@v4
         with: { name: "timings-${{ matrix.shard }}", path: "out/timings_*.json" }
@@ -55,8 +55,8 @@ jobs:
           import json,glob
           d={}
           for f in sorted(glob.glob('t/*.json')): d.update(json.load(open(f)))
-          json.dump(d,open('audio-index.json','w'),separators=(',',':'))
+          json.dump(d,open('audio-index-krv.json','w'),separators=(',',':'))
           print(len(d),'chapters')
           P
           git config user.name github-actions && git config user.email actions@github.com
-          git add audio-index.json && git commit -m "성경 음성 타이밍 색인 [skip ci]" && git push
+          git add audio-index-krv.json && git commit -m "개역한글 음성 타이밍 색인 [skip ci]" && git push

@@ -1,4 +1,4 @@
-"""성경 전체 음성 생성 (Supertonic 3). 사용법: python tts/gen_full.py SHARD TOTAL OUTDIR"""
+"""성경 전체 음성 생성 (개역한글판) (Supertonic 3). 사용법: python tts/gen_full.py SHARD TOTAL OUTDIR"""
 import json, re, subprocess, sys, pathlib
 import numpy as np
 from supertonic import TTS
@@ -19,7 +19,7 @@ def clean(t):
     t = re.sub(r"\([^)]*[\u4e00-\u9fff][^)]*\)", "", t)      # (神) 같은 한자 괄호 제거
     t = t.replace("`", "").replace("'", "").replace('"', "")
     t = re.sub(r"\s+([!?.,])", r"\1", t)
-    t = re.sub(r"[()]", " ", t)
+    t = re.sub(r"[()\[\]<>]", " ", t)
     return re.sub(r"\s+", " ", t).strip() or "."
 
 tts = TTS(model="supertonic-3", auto_download=True)
