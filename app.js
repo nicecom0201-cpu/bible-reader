@@ -1,4 +1,5 @@
 'use strict';
+const bibleAudio=new Audio();
 const IS_IOS=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);const IS_MOBILE=IS_IOS||/Android|Mobile/i.test(navigator.userAgent);
 const $=id=>document.getElementById(id), $$=s=>[...document.querySelectorAll(s)];
 const store={get(k,d){try{return JSON.parse(localStorage.getItem('bible.'+k))??d}catch{return d}},set(k,v){try{localStorage.setItem('bible.'+k,JSON.stringify(v))}catch{}}};
@@ -113,7 +114,7 @@ const narrator=new Audio();
 function refreshNarrationInfo(){if(!ready)return;const exists=narrations.has(key(verses[index]));$('narrationInfo').textContent=ref(verses[index])+(exists?' · 내 낭독 음원 연결됨':' · 내 낭독 음원을 연결할 수 있습니다.');$('removeVoice').disabled=!exists}
 function initNarrationDB(){if(!('indexedDB'in window))return Promise.resolve();return new Promise(resolve=>{let req=indexedDB.open('my-audio-bible',1);req.onupgradeneeded=()=>req.result.createObjectStore('narrations');req.onsuccess=()=>{narrDB=req.result;let r=narrDB.transaction('narrations','readonly').objectStore('narrations').openCursor();r.onsuccess=()=>{let c=r.result;if(c){narrations.set(c.key,c.value);c.continue()}else{refreshNarrationInfo();resolve()}};r.onerror=()=>resolve()};req.onerror=()=>resolve()})}
 async function storeNarration(k,blob){narrations.set(k,blob);if(narrDB)try{await new Promise((resolve,reject)=>{let tx=narrDB.transaction('narrations','readwrite');tx.objectStore('narrations').put(blob,k);tx.oncomplete=resolve;tx.onerror=reject})}catch{pop('저장 공간 부족으로 이번 세션에서만 사용합니다.')}refreshNarrationInfo();pop('내 낭독 음원을 연결했습니다.')}
-function cancelSpeech(){speechToken++;if('speechSynthesis'in window)window.speechSynthesis.cancel();narrator.pause();narrator.onended=null;narrator.onerror=null;if(narrURL){URL.revokeObjectURL(narrURL);narrURL=null;narrator.removeAttribute('src')}}
+function cancelSpeech(){speechToken++;if(typeof stopAI==='function')stopAI();if('speechSynthesis'in window)window.speechSynthesis.cancel();narrator.pause();narrator.onended=null;narrator.onerror=null;if(narrURL){URL.revokeObjectURL(narrURL);narrURL=null;narrator.removeAttribute('src')}}
 function afterReading(token){if(token!==speechToken||!playing)return;if(prefs.auto&&index<verses.length-1){setStatus('낭독 완료');setTimeout(()=>{if(token===speechToken&&playing)turnTo(index+1,{narrate:true})},450)}else stopReading(index===verses.length-1?'성경 낭독을 마쳤습니다':'말씀 낭독 완료')}
 
 function selectedVoice(){return voices.find(v=>v.voiceURI===prefs.voice)||koVoices()[0]}
@@ -121,9 +122,27 @@ function voiceScore(v){const n=v.name.toLowerCase();let s=0;if(/natural|neural/.
 function koVoices(){return voices.filter(v=>v.lang.toLowerCase().replace('_','-').startsWith('ko')).sort((a,b)=>voiceScore(b)-voiceScore(a))}
 function voiceLabel(v){const n=v.name.toLowerCase();let g=/injoon|hyunsu|남성|male/.test(n)?' · 남성':/sunhi|heami|yuna|sora|jian|google|여성|female/.test(n)?' · 여성':'';return v.name.replace(/^Microsoft /,'').replace(/ - Korean \(Korea\)/,'')+g}
 function loadVoices(){if(!('speechSynthesis'in window))return;voices=window.speechSynthesis.getVoices();const s=$('voiceSelect');s.replaceChildren(new Option('기기 기본 한국어 음성',''));const kv=koVoices();if(kv[0])s.options[0].text='자동 선택 (가장 자연스러운 음성: '+voiceLabel(kv[0])+')';kv.forEach((v,i)=>s.add(new Option((i===0?'★ ':'')+voiceLabel(v),v.voiceURI)));s.value=prefs.voice;if(!s.value)prefs.voice=''}
+const AUDIO_BASE='https://github.com/nicecom0201-cpu/bible-reader/releases/download/';
+const NT_BOOKS=new Set('MAT MAR LUK JOH ACT ROM 1CO 2CO GAL EPH PHI COL 1TH 2TH 1TI 2TI TIT PHM HEB JAM 1PE 2PE 1JO 2JO 3JO JUD REV'.split(' '));
+let audioIndex=null,aiFailed=false,aiWatch=0;bibleAudio.preload='auto';
+fetch('audio-index.json').then(r=>r.ok?r.json():null).then(d=>{audioIndex=d}).catch(()=>{});
+function aiAvailable(v){return !aiFailed&&audioIndex&&audioIndex[v.book+':'+v.chapter]}
+function stopAI(){clearInterval(aiWatch);aiWatch=0;bibleAudio.pause();bibleAudio.onerror=null;bibleAudio.onloadedmetadata=null}
+function playAI(v,token){
+ const k=v.book+':'+v.chapter,t=audioIndex[k],list=byChapter.get(k)||[],pos=Math.max(0,list.indexOf(index));
+ const start=t[pos]||0,end=(t[pos+1]??t[t.length-1])-0.45;
+ const url=AUDIO_BASE+(NT_BOOKS.has(v.book)?'audio-nt/':'audio-ot/')+v.book+'_'+String(v.chapter).padStart(3,'0')+'.mp3';
+ stopAI();bibleAudio.playbackRate=Math.max(.5,Number(prefs.rate)/0.9);
+ const seek=()=>{try{if(Math.abs(bibleAudio.currentTime-start)>0.3)bibleAudio.currentTime=start}catch{}};
+ bibleAudio.onerror=()=>{if(token!==speechToken)return;aiFailed=true;stopAI();pop('AI 음성을 불러오지 못해 기기 음성으로 읽습니다.');speechToken--;speak()};
+ if(bibleAudio.dataset.k!==k){bibleAudio.dataset.k=k;bibleAudio.src=url;bibleAudio.onloadedmetadata=seek}else seek();
+ bibleAudio.play().then(()=>{if(token===speechToken)setStatus('말씀 낭독 중')}).catch(e=>{if(token!==speechToken)return;if(e&&e.name==='NotAllowedError')stopReading('재생 버튼을 다시 눌러주세요.');});
+ aiWatch=setInterval(()=>{if(token!==speechToken){clearInterval(aiWatch);return}if(bibleAudio.readyState>=1&&bibleAudio.currentTime>=end){stopAI();afterReading(token)}},60);
+}
 function speak(){if(!playing||!ready||turning)return;
  let v0=verses[index],audioBlob=narrations.get(key(v0));
  if(audioBlob){let token=++speechToken;if(narrURL)URL.revokeObjectURL(narrURL);narrURL=URL.createObjectURL(audioBlob);narrator.src=narrURL;narrator.playbackRate=Number(prefs.rate);narrator.onended=()=>afterReading(token);narrator.onerror=()=>{if(token===speechToken)stopReading('저장한 낭독 음원을 재생할 수 없습니다.')};narrator.play().then(()=>{if(token===speechToken)setStatus('내 목소리 낭독 중')}).catch(()=>{if(token===speechToken)stopReading('재생 버튼을 다시 눌러주세요.')});return}
+ if(aiAvailable(v0)){let token=++speechToken;setStatus('낭독을 시작합니다…');playAI(v0,token);return}
  if(!('speechSynthesis'in window)){stopReading('이 브라우저는 음성 낭독을 지원하지 않습니다.');return}let v=verses[index];let token=++speechToken;let utterance=new SpeechSynthesisUtterance(v.text);utterance.lang='ko-KR';utterance.rate=Number(prefs.rate);utterance.pitch=1;utterance.volume=1;let voice=(IS_MOBILE&&!prefs.voice)||retryPlain?null:selectedVoice();if(voice)utterance.voice=voice;window.__utt=utterance;let started=false;clearTimeout(speechWatch);speechWatch=setTimeout(()=>{if(token!==speechToken||started||!playing)return;if(!retryPlain){retryPlain=true;try{speechSynthesis.cancel()}catch{}setTimeout(()=>{if(token===speechToken&&playing){speechToken--;speak()}},120);return}pop(IS_IOS?'소리가 안 나면 아이폰 옆 무음 스위치를 꺼주세요':'소리가 안 나면 휴대폰 설정 → 텍스트 음성 변환(TTS)에서 한국어를 확인해주세요')},3500);
  utterance.onstart=()=>{started=true;retryPlain=false;if(token!==speechToken)return;setStatus('말씀 낭독 중')};utterance.onend=()=>{started=true;clearTimeout(speechWatch);afterReading(token)};utterance.onerror=e=>{if(token!==speechToken)return;stopReading(e.error==='not-allowed'?'재생 버튼을 다시 눌러주세요':'한국어 음성을 이용할 수 없습니다. 기기의 음성 설정을 확인해주세요.');pop('음성 낭독을 시작하지 못했습니다.')};
  try{if(speechSynthesis.paused)speechSynthesis.resume();window.speechSynthesis.speak(utterance);setStatus('낭독을 시작합니다…')}catch{stopReading('음성 낭독을 시작하지 못했습니다.')}
