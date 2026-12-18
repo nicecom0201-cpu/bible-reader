@@ -3,8 +3,8 @@ const bibleAudio=new Audio();
 const IS_IOS=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);const IS_MOBILE=IS_IOS||/Android|Mobile/i.test(navigator.userAgent);
 const $=id=>document.getElementById(id), $$=s=>[...document.querySelectorAll(s)];
 const store={get(k,d){try{return JSON.parse(localStorage.getItem('bible.'+k))??d}catch{return d}},set(k,v){try{localStorage.setItem('bible.'+k,JSON.stringify(v))}catch{}}};
-const prefs=Object.assign({rate:.9,font:1,auto:true,music:true,volume:.18,voice:''},store.get('prefs',{}));
-if(!store.get('prayerTracksV8',false)){prefs.music=true;prefs.volume=.18;store.set('prefs',prefs);store.set('prayerTracksV8',true)}
+const prefs=Object.assign({rate:.9,font:1,auto:true,music:true,volume:.45,voice:''},store.get('prefs',{}));if(!store.get('musicVolV2',false)){if(!(prefs.volume>.45))prefs.volume=.45;store.set('prefs',prefs);store.set('musicVolV2',true)}
+if(!store.get('prayerTracksV8',false)){prefs.music=true;prefs.volume=.45;store.set('prefs',prefs);store.set('prayerTracksV8',true)}
 let books=[],verses=[],index=0,byKey=new Map(),byChapter=new Map(),saved=store.get('saved',[]),playing=false,speechToken=0,speechWatch=0,retryPlain=false,turning=false,ready=false,voices=[],toastTimer,searchTimer;
 const scenes=['stars','dawn','eden','sea','shepherd','galilee','ark','bush','sinai','temple','bethlehem','tomb'];
 function key(v){return v.book+':'+v.chapter+':'+v.verse}function ref(v){return v.name+' '+v.chapter+':'+v.verse}

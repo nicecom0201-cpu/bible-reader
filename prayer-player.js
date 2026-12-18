@@ -5,7 +5,7 @@ class PrayerPlayer {
   constructor(audio, tracks, onTrack, onError) {
     this.audio=audio;this.tracks=tracks.slice();this.onTrack=onTrack;this.onError=onError;
     this.bag=[];this.last=null;this.current=null;this.custom=null;this.active=false;
-    this.volume=.18;this.level=0;this.generation=0;this.failed=new Set();
+    this.volume=.45;this.level=0;this.generation=0;this.failed=new Set();
     this.context=null;this.gain=null;this.outputTried=false;
     this.tick=null;this.stopTimer=null;this.switchTimer=null;this.resumeAt=0;
     audio.preload='none';audio.loop=false;

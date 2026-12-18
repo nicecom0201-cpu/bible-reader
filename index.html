@@ -64,7 +64,7 @@
 <label for="font">말씀 글자 크기 <span id="fontVal">100%</span></label><input type="range" min=".8" max="1.4" step=".1" value="1" id="font">
 <label class="toggle"><span>낭독 후 자동 페이지 넘김</span><input type="checkbox" id="autoTurn" checked></label>
 <label class="toggle"><span>잔잔한 기도 반주</span><input type="checkbox" id="music" checked></label>
-<label for="musicVol">반주 음량 <span id="musicVolVal">18%</span></label><input type="range" min="0" max="1" step=".02" value=".18" id="musicVol">
+<label for="musicVol">반주 음량 <span id="musicVolVal">45%</span></label><input type="range" min="0" max="1" step=".02" value=".45" id="musicVol">
 <p id="musicInfo" class="hint" role="status">기도반주 4곡 · 무작위 연속 재생</p><button id="nextMusic" class="choice">다음 반주</button>
 <label for="musicFile">내 기도 반주 MP3</label><input type="file" accept="audio/*" id="musicFile"><p class="hint">직접 등록한 음원 대신 기본 4곡으로 다시 변경할 수 있습니다.</p><button id="resetMusic" class="plain">기본 4곡으로 변경</button>
 <button id="showIntro" class="plain">성경책 표지 다시 보기</button><button class="primary" data-close="settingsDialog">완료</button></div></dialog>
@@ -80,7 +80,7 @@
  </div></dialog>
 <div id="toast" role="status"></div>
 <audio id="prayerAudio" preload="none" aria-hidden="true"></audio>
-<script src="prayer-player.js?v=1"></script>
+<script src="prayer-player.js?v=2"></script>
 <script src="book-engine.js?v=6"></script>
-<script src="app.js?v=12"></script>
+<script src="app.js?v=13"></script>
 </body></html>
