@@ -1,0 +1,43 @@
+name: TTS missing chapters
+on:
+  push:
+    branches: [tts-fix2]
+    paths: [.github/workflows/tts-list.yml]
+permissions:
+  contents: write
+jobs:
+  gen:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix: { shard: [0,1,2,3] }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.11" }
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+      - run: pip install -q supertonic numpy
+      - run: sed -i 's/\\u001a//g' bible.json
+      - run: python tts/gen_list.py ${{ matrix.shard }} 4 out
+      - name: Upload
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          NT="MAT MAR LUK JOH ACT ROM 1CO 2CO GAL EPH PHI COL 1TH 2TH 1TI 2TI TIT PHM HEB JAM 1PE 2PE 1JO 2JO 3JO JUD REV"
+          ot=(); nt=()
+          for f in out/*.mp3; do b=$(basename $f); b=${b%_*}; if [[ " $NT " == *" $b "* ]]; then nt+=("$f"); else ot+=("$f"); fi; done
+          [ ${#ot[@]} -gt 0 ] && gh release upload krv-ot "${ot[@]}" --clobber
+          [ ${#nt[@]} -gt 0 ] && gh release upload krv-nt "${nt[@]}" --clobber
+          true
+      - uses: actions/upload-artifact@v4
+        with: { name: "list-${{ matrix.shard }}", path: "out/timings_*.json" }
+  save:
+    needs: gen
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { pattern: "list-*", merge-multiple: true, path: t }
+      - run: |
+          mkdir -p fix2 && cp t/*.json fix2/ && ls fix2
+          git config user.name github-actions && git config user.email actions@github.com
+          git add fix2 && git commit -m "빠진 장 타이밍 [skip ci]" && git push origin HEAD:tts-fix2
